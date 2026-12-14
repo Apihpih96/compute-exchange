@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compute Exchange — the trading floor for GPU compute</title>
+<meta name="description" content="Compare GPU rental offers, size a job, and see what your compute really costs. Free terminal for buyers renting 1–64 GPUs.">
+<style>
+:root{--bg:#07090c;--panel:#0f1318;--line:#1f2731;--ink:#e6edf3;--mute:#8b98a5;--up:#2bd47d;--dn:#ff5d5d;--acc:#f5b400}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--acc)}header{padding:28px 20px 10px;max-width:1100px;margin:auto}
+h1{font-size:28px;margin:0}h1 span{color:var(--acc)}.tag{color:var(--mute);margin:6px 0 0}
+.tick{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0e12;padding:6px 0}
+.tick div{display:inline-block;animation:s 40s linear infinite}.tick b{margin:0 22px}@keyframes s{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+main{max-width:1100px;margin:auto;padding:16px 20px 40px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){main{grid-template-columns:2fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+select,input,button{background:#0b0e12;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit}
+button{cursor:pointer;background:var(--acc);color:#000;border:0;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:400;cursor:pointer}td.n{text-align:right}tr.best td{color:var(--up)}
+.big{font-size:30px;color:var(--acc)}.mute{color:var(--mute);font-size:12px}
+footer{max-width:1100px;margin:auto;padding:0 20px 30px;color:var(--mute);font-size:12px}
+ul{padding-left:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Compute <span>Exchange</span></h1>
+<p class="tag">The trading floor for GPU compute. Compare offers, size your job, see the real cost — before you rent.</p>
+</header>
+<div class="tick"><div id="tick"></div></div>
+<main>
+<section class="card">
+<h2>Order book · on-demand offers</h2>
+<div class="controls">
+<select id="gpu"></select>
+<select id="type"><option value="">Any type</option><option>Neocloud</option><option>Marketplace</option><option>Hyperscaler</option></select>
+<label class="mute"><input type="checkbox" id="interconnect"> NVLink/IB only</label>
+</div>
+<table><thead><tr><th data-k="provider">Provider</th><th data-k="type">Type</th><th data-k="gpu">GPU</th><th data-k="vram" class="n">VRAM</th><th data-k="price" class="n">$/GPU-hr ▲</th><th data-k="min" class="n">Min GPUs</th></tr></thead><tbody id="book"></tbody></table>
+<p class="mute">Indicative sample listings for the demo terminal. Live provider feeds are on the roadmap.</p>
+</section>
+<aside class="card">
+<h2>Job sizer</h2>
+<label>GPUs <input id="n" type="number" min="1" max="64" value="8" style="width:70px"></label>
+<label>Hours <input id="h" type="number" min="1" value="72" style="width:80px"></label>
+<p class="mute">Best offer for the selected GPU:</p>
+<div class="big" id="cost">—</div>
+<p id="who" class="mute"></p>
+<p class="mute">vs. median offer: <span id="save"></span></p>
+<button id="alert">Set price alert</button>
+<p id="alertmsg" class="mute"></p>
+</aside>
+<section class="card">
+<h2>Why Compute Exchange</h2>
+<ul>
+<li>GPU compute is becoming a commodity — but prices are scattered across dozens of clouds and marketplaces.</li>
+<li>One free terminal: compare offers on the same basis, size the job, set alerts.</li>
+<li>Next: routing + affiliate, a paid API, then brokerage matching buyers with idle capacity from neoclouds and hosts.</li>
+</ul>
+<p class="mute">Built for teams renting 1–64 GPUs, researchers, students and analysts.</p>
+</section>
+</main>
+<footer>© 2026 Compute Exchange · solo-built in Malaysia · <a href="https://github.com/Apihpih96">github.com/Apihpih96</a></footer>
+<script>
+const D=[
+["Lambda","Neocloud","H100 SXM",80,2.99,1,1],["RunPod","Marketplace","H100 SXM",80,2.69,1,1],["Vast.ai","Marketplace","H100 SXM",80,2.10,1,0],["CoreWeave","Neocloud","H100 SXM",80,4.25,8,1],["AWS p5","Hyperscaler","H100 SXM",80,6.88,8,1],["Nebius","Neocloud","H100 SXM",80,2.95,1,1],
+["Lambda","Neocloud","A100 80GB",80,1.79,1,1],["RunPod","Marketplace","A100 80GB",80,1.64,1,0],["Vast.ai","Marketplace","A100 80GB",80,1.10,1,0],["GCP a2","Hyperscaler","A100 80GB",80,5.07,1,1],
+["RunPod","Marketplace","RTX 4090",24,0.69,1,0],["Vast.ai","Marketplace","RTX 4090",24,0.40,1,0],["TensorDock","Marketplace","RTX 4090",24,0.45,1,0],
+["Nebius","Neocloud","H200",141,3.50,1,1],["Lambda","Neocloud","H200",141,3.79,8,1],["RunPod","Marketplace","H200",141,3.99,1,1],
+["Lambda","Neocloud","B200",180,4.99,8,1],["Nebius","Neocloud","B200",180,5.50,8,1]
+].map(r=>({provider:r[0],type:r[1],gpu:r[2],vram:r[3],price:r[4],min:r[5],ib:r[6]}));
+const $=id=>document.getElementById(id);let sortK="price",asc=true;
+[...new Set(D.map(d=>d.gpu))].forEach(g=>$("gpu").add(new Option(g,g)));
+function med(a){a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function render(){const g=$("gpu").value,t=$("type").value,ib=$("interconnect").checked;
+let rows=D.filter(d=>d.gpu===g&&(!t||d.type===t)&&(!ib||d.ib)).sort((a,b)=>(a[sortK]>b[sortK]?1:-1)*(asc?1:-1));
+const best=Math.min(...rows.map(r=>r.price));
+$("book").innerHTML=rows.map(r=>`<tr class="${r.price===best?'best':''}"><td>${r.provider}</td><td>${r.type}</td><td>${r.gpu}</td><td class="n">${r.vram} GB</td><td class="n">$${r.price.toFixed(2)}</td><td class="n">${r.min}</td></tr>`).join("")||'<tr><td colspan=6 class="mute">No offers match.</td></tr>';
+const n=Math.max(1,+$("n").value||1),h=Math.max(1,+$("h").value||1);
+const ok=rows.filter(r=>r.min<=n);if(!ok.length){$("cost").textContent="—";$("who").textContent="";$("save").textContent="";return}
+const b=ok.reduce((a,c)=>c.price<a.price?c:a),m=med(ok.map(r=>r.price));
+$("cost").textContent="$"+(b.price*n*h).toLocaleString(undefined,{maximumFractionDigits:0});
+$("who").textContent=`${n}× ${g} on ${b.provider} for ${h} h at $${b.price.toFixed(2)}/GPU-hr`;
+$("save").textContent="$"+((m-b.price)*n*h).toLocaleString(undefined,{maximumFractionDigits:0})+" saved";}
+document.querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;asc=sortK===k?!asc:true;sortK=k;render()});
+["gpu","type","interconnect","n","h"].forEach(i=>$(i).oninput=render);
+$("alert").onclick=()=>{const g=$("gpu").value;localStorage.setItem("cx-alert",g);$("alertmsg").textContent=`Alert saved for ${g}. You'll see it highlighted next visit.`};
+const tk=[...new Set(D.map(d=>d.gpu))].map(g=>{const p=D.filter(d=>d.gpu===g).map(d=>d.price);return `<b>${g} <span style="color:var(--up)">$${Math.min(...p).toFixed(2)}</span> low · med $${med(p).toFixed(2)}</b>`}).join("");
+$("tick").innerHTML=tk+tk;
+const sa=localStorage.getItem("cx-alert");if(sa){$("gpu").value=sa;$("alertmsg").textContent=`Watching ${sa}.`}
+render();
+</script>
+</body>
+</html>
